@@ -20,6 +20,13 @@ namespace Fundoo.User.Api.Controllers
             _registerValidator = registerValidator;
         }
 
+        [AllowAnonymous]
+        [HttpGet("ping")]
+        public IActionResult Ping()
+        {
+            return Ok(new { service = "user-api", status = "ok" });
+        }
+
         [Authorize]
         [HttpGet("me")]
         public IActionResult GetCurrentUser()
