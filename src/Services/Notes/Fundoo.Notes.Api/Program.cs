@@ -14,8 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Controllers
 builder.Services.AddControllers();
 
-var connectionString =builder.Configuration.GetConnectionString("NotesConnection")
-    ?? throw new InvalidOperationException("Notesconnection string is missing.");
+var connectionString =builder.Configuration.GetConnectionString("NotesConnection") ?? throw new InvalidOperationException("Notesconnection string is missing.");
 
 builder.Services
     .AddApiVersioning(options =>

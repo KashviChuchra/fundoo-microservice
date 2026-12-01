@@ -31,14 +31,23 @@ namespace Fundoo.User.Api.Controllers
                 : Ok(new { userId, email });
         }
 
+        // Cancellation Token: Used to cancel an ongoing operation before its completion
+        // a user sends a req to get notes, its taking a lot of time to process the notes, user decides to cancel the req or close the browser
+        // runs - cancellationToken.ThrowIfCancellationRequested(); throws OperationCanceledException
+
+
+        // a user sends data through http request, this data is converted into c# objects  using model binding
+        // model binding sources -> [from body] json data, [from route] url , [FromQuery] query string ?page=1, [from header], [fromfrom]- file upload
         
+        // system.text.json is used to de-serialize (json into c# objects)
+
         [HttpPost("register")]
         public async Task<IActionResult> Register( [FromBody] RegisterRequest request, CancellationToken cancellationToken)
         {
-            var validationResult = _registerValidator is null
-                ? new FluentValidation.Results.ValidationResult()
-                : await _registerValidator.ValidateAsync(request,cancellationToken);
+            var validationResult = _registerValidator is null ? new FluentValidation.Results.ValidationResult() : await _registerValidator.ValidateAsync(request,cancellationToken);
+            // An empty validation result means there are no validation errors.
             // for fluent error handling, ValidateAsync is built in function
+
             if (!validationResult.IsValid)
             {
                 var errors = validationResult.Errors

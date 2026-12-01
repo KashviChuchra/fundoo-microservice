@@ -29,14 +29,14 @@ namespace Fundoo.User.Infrastructure.Persistence.Repositories
 
         public async Task<bool> AddAsync(AppUser user,CancellationToken cancellationToken)
         {
-            _context.Users.Add(user);
+            _context.Users.Add(user);        // add user to ef change tracker
 
             try
             {
                 await _context.SaveChangesAsync(cancellationToken);
                 return true;
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException)           // EF Core exception that occurs when saving changes to the database fails. Entity is marked for deletion
             {
                 _context.Entry(user).State = EntityState.Detached;
                 return false;

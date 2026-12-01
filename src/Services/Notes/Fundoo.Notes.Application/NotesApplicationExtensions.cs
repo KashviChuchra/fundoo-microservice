@@ -4,9 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fundoo.Notes.Application;
 
-/// <summary>
-/// Extension methods to register Application-layer services with the DI container.
-/// </summary>
+
 public static class NotesApplicationExtensions
 {
     public static IServiceCollection AddNotesApplication(this IServiceCollection services)

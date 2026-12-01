@@ -13,32 +13,22 @@ public class GoogleTokenValidator : IGoogleTokenValidator
     private readonly HttpClient _httpClient;
     private readonly GoogleOAuthOptions _options;
 
-    public GoogleTokenValidator(
-        HttpClient httpClient,
-        IOptions<GoogleOAuthOptions> options)
+    public GoogleTokenValidator(HttpClient httpClient, IOptions<GoogleOAuthOptions> options)
     {
         _httpClient = httpClient;
         _options = options.Value;
     }
 
-    public async Task<GoogleUserInfo?> ExchangeCodeAndValidateAsync(
-        string authorizationCode,
-        string redirectUri,
-        CancellationToken cancellationToken)
+    public async Task<GoogleUserInfo?> ExchangeCodeAndValidateAsync(string authorizationCode,string redirectUri,CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(authorizationCode) ||
-            string.IsNullOrWhiteSpace(redirectUri))
+        if (string.IsNullOrWhiteSpace(authorizationCode) || string.IsNullOrWhiteSpace(redirectUri))
         {
             return null;
         }
 
         // The redirect URI must be one of the URIs configured
-        // for this application. Do not accept arbitrary URLs.
         bool redirectAllowed = _options.AllowedRedirectUris
-            .Any(uri => string.Equals(
-                uri,
-                redirectUri,
-                StringComparison.Ordinal));
+            .Any(uri => string.Equals(uri,redirectUri,StringComparison.Ordinal));
 
         if (!redirectAllowed)
         {
@@ -55,10 +45,7 @@ public class GoogleTokenValidator : IGoogleTokenValidator
                 ["grant_type"] = "authorization_code"
             });
 
-        using var response = await _httpClient.PostAsync(
-            "https://oauth2.googleapis.com/token",
-            tokenRequest,
-            cancellationToken);
+        using var response = await _httpClient.PostAsync("https://oauth2.googleapis.com/token",tokenRequest,cancellationToken);
 
         // A failed exchange should not be treated as a valid login.
         if (!response.IsSuccessStatusCode)
@@ -66,9 +53,7 @@ public class GoogleTokenValidator : IGoogleTokenValidator
             return null;
         }
 
-        var tokenResponse =
-            await response.Content.ReadFromJsonAsync<GoogleTokenResponse>(
-                cancellationToken: cancellationToken);
+        var tokenResponse = await response.Content.ReadFromJsonAsync<GoogleTokenResponse>(cancellationToken: cancellationToken);
 
         if (string.IsNullOrWhiteSpace(tokenResponse?.IdToken))
         {
@@ -81,13 +66,9 @@ public class GoogleTokenValidator : IGoogleTokenValidator
             Audience = new[] { _options.ClientId }
         };
 
-        var payload = await GoogleJsonWebSignature.ValidateAsync(
-            tokenResponse.IdToken,
-            validationSettings);
+        var payload = await GoogleJsonWebSignature.ValidateAsync(tokenResponse.IdToken, validationSettings);
 
-        if (string.IsNullOrWhiteSpace(payload.Subject) ||
-            string.IsNullOrWhiteSpace(payload.Email) ||
-            payload.EmailVerified != true)
+        if (string.IsNullOrWhiteSpace(payload.Subject) || string.IsNullOrWhiteSpace(payload.Email) || payload.EmailVerified != true)
         {
             return null;
         }

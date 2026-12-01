@@ -36,10 +36,7 @@ namespace Fundoo.User.Application.Services
             lastName = lastName.Trim();
             email = email.Trim();
 
-            if (string.IsNullOrWhiteSpace(firstName) ||
-                string.IsNullOrWhiteSpace(lastName) ||
-                string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(password))
+            if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
                 return AuthResult.FailureResult("All fields are required.");
             }
@@ -49,8 +46,9 @@ namespace Fundoo.User.Application.Services
                 return AuthResult.FailureResult("First name and last name cannot exceed 100 characters.");
             }
 
-            if (email.Length > 256 || !System.Net.Mail.MailAddress.TryCreate(email, out var address) ||
-                !string.Equals(address.Address,email, StringComparison.OrdinalIgnoreCase))
+            // MailAddress.TryCreate() tries to parse the given string as an email address.
+            // StringComparison.OrdinalIgnoreCase -> compares string vales and ignores cases  
+            if (email.Length > 256 || !System.Net.Mail.MailAddress.TryCreate(email, out var address) || !string.Equals(address.Address,email, StringComparison.OrdinalIgnoreCase))
             {
                 return AuthResult.FailureResult("Please provide a valid email address.");
             }
@@ -71,7 +69,7 @@ namespace Fundoo.User.Application.Services
 
             var user = new AppUser
             {
-                Id = Guid.NewGuid(), // how to ensure Guid is always unique if its generated in system
+                Id = Guid.NewGuid(),        // how to ensure Guid is always unique if its generated in system
                 FirstName = firstName,
                 LastName = lastName,
                 Email = email,
@@ -93,29 +91,23 @@ namespace Fundoo.User.Application.Services
         }
         public async Task<AuthResult> LoginAsync(string email,string password, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(password))
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
                 return AuthResult.FailureResult("Invalid email or password.");
             }
 
             string normalizedEmail = email.Trim().ToUpperInvariant();
 
-            var user = await _userRepository.GetByNormalizedEmailAsync(
-                normalizedEmail,
-                cancellationToken);
+            var user = await _userRepository.GetByNormalizedEmailAsync(normalizedEmail,cancellationToken);
 
-            if (user == null ||
-                !_passwordHasher.Verify(password, user.PasswordHash))
+            if (user == null || !_passwordHasher.Verify(password, user.PasswordHash))
             {
-                return AuthResult.FailureResult(
-                    "Invalid email or password.");
+                return AuthResult.FailureResult("Invalid email or password.");
             }
 
             if (!user.IsActive)
             {
-                return AuthResult.FailureResult(
-                    "Invalid email or password.");
+                return AuthResult.FailureResult("Invalid email or password.");
             }
 
             string code = GenerateOtpCode();
@@ -131,20 +123,14 @@ namespace Fundoo.User.Application.Services
 
             try
             {
-                await _messagingClient.SendLoginOtpEmailAsync(
-                    $"{user.FirstName} {user.LastName}",
-                    user.Email,
-                    code,
-                    cancellationToken);
+                await _messagingClient.SendLoginOtpEmailAsync($"{user.FirstName} {user.LastName}",user.Email,code, cancellationToken);
             }
             catch (Exception)
             {
                 return AuthResult.FailureResult("Failed to send the login verification code. Please try again.");
             }
 
-            return AuthResult.SuccessResult(
-                "A verification code has been sent to your email.",
-                challengeId: challenge.Id);
+            return AuthResult.SuccessResult("A verification code has been sent to your email.", challengeId: challenge.Id);
         }
         public async Task<AuthResult> VerifyLoginOtpAsync(Guid challengeId, string code, CancellationToken cancellationToken)
         {
@@ -159,10 +145,10 @@ namespace Fundoo.User.Application.Services
                 return AuthResult.FailureResult("Invalid or expired verification code.");
             }
 
+            // hash otp
             string suppliedHash = HashToken(code.Trim());
-            bool matches = System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-                Convert.FromHexString(suppliedHash),
-                Convert.FromHexString(challenge.CodeHash));
+            // verifies hashed otp saved in db nd supplied otp
+            bool matches = System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(Convert.FromHexString(suppliedHash),Convert.FromHexString(challenge.CodeHash));
 
             if (!matches)
             {
@@ -180,105 +166,24 @@ namespace Fundoo.User.Application.Services
             await _userRepository.MarkEmailOtpChallengeUsedAsync(challenge, cancellationToken);
             return AuthResult.SuccessResult("Login successful.", _tokenService.CreateAccessToken(user));
         }
-        //public async Task<AuthResult> GoogleLoginAsync(string authorizationCode, string redirectUri, CancellationToken cancellationToken)
-        //{
-        //    if (string.IsNullOrWhiteSpace(authorizationCode) || string.IsNullOrWhiteSpace(redirectUri))
-        //    {
-        //        return AuthResult.FailureResult("Authorization code and redirect URI are required.");
-        //    }
-        //    if (_googleTokenValidator == null)
-        //    {
-        //        throw new InvalidOperationException("Google token validation is not configured.");
-        //    }
-
-        //    var googleUser = await _googleTokenValidator.ExchangeCodeAndValidateAsync(authorizationCode, redirectUri, cancellationToken);
-        //    if (googleUser == null || string.IsNullOrWhiteSpace(googleUser.Subject) || string.IsNullOrWhiteSpace(googleUser.Email) || !googleUser.EmailVerified)
-        //    {
-        //        return AuthResult.FailureResult("Google account could not be verified.");
-        //    }
-
-        //    string googleSubject = googleUser.Subject.Trim();
-        //    string email = googleUser.Email.Trim();
-        //    string normalizedEmail = email.ToUpperInvariant();
-
-        //    var user = await _userRepository.GetByGoogleSubjectAsync(googleUser.Subject, cancellationToken);
-        //    if (user == null)
-        //    {
-        //        user = await _userRepository.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken);
-
-        //        if (user != null)
-        //        {
-        //            if (!user.IsActive || (!string.IsNullOrWhiteSpace(user.GoogleSubject) && user.GoogleSubject != googleSubject))
-        //            {
-        //                return AuthResult.FailureResult("Unable to link this Google account.");
-        //            }
-
-        //            user.GoogleSubject = googleSubject;
-        //            user.UpdatedAtUtc = DateTime.UtcNow;
-
-        //            await _userRepository.SaveChangesAsync(cancellationToken);
-        //        }
-        //        else
-        //        {
-        //            user = new AppUser
-        //            {
-        //                Id = Guid.NewGuid(),
-        //                FirstName = string.IsNullOrWhiteSpace(googleUser.FirstName) ? "Google" : googleUser.FirstName,
-        //                LastName = googleUser.LastName,
-        //                Email = googleUser.Email,
-        //                NormalizedEmail = normalizedEmail,
-        //                PasswordHash = _passwordHasher.Hash(GenerateSecureToken()),
-        //                GoogleSubject = googleUser.Subject,
-        //                IsActive = true,
-        //                CreatedAtUtc = DateTime.UtcNow,
-        //                UpdatedAtUtc = DateTime.UtcNow
-        //            };
-
-        //            if (!await _userRepository.AddAsync(user, cancellationToken))
-        //            {
-        //                return AuthResult.FailureResult("Unable to create the Google account.");
-        //            }
-        //        }
-        //    }
-
-        //    if (!user.IsActive)
-        //    {
-        //        return AuthResult.FailureResult("Unable to sign in with this Google account.");
-        //    }
-
-        //    return AuthResult.SuccessResult("Google login successful.", _tokenService.CreateAccessToken(user));
-        //}
-        public async Task<AuthResult> GoogleLoginAsync(
-    string authorizationCode,
-    string redirectUri,
-    CancellationToken cancellationToken)
+        public async Task<AuthResult> GoogleLoginAsync(string authorizationCode,string redirectUri,CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(authorizationCode) ||
-                string.IsNullOrWhiteSpace(redirectUri))
+            if (string.IsNullOrWhiteSpace(authorizationCode) || string.IsNullOrWhiteSpace(redirectUri))
             {
-                return AuthResult.FailureResult(
-                    "Authorization code and redirect URI are required.");
+                return AuthResult.FailureResult("Authorization code and redirect URI are required.");
             }
 
             if (_googleTokenValidator == null)
             {
-                throw new InvalidOperationException(
-                    "Google token validation is not configured.");
+                throw new InvalidOperationException("Google token validation is not configured.");
             }
 
-            var googleUser =
-                await _googleTokenValidator.ExchangeCodeAndValidateAsync(
-                    authorizationCode,
-                    redirectUri,
-                    cancellationToken);
+            var googleUser = await _googleTokenValidator.ExchangeCodeAndValidateAsync(authorizationCode,redirectUri,cancellationToken);
 
             if (googleUser == null ||
-                string.IsNullOrWhiteSpace(googleUser.Subject) ||
-                string.IsNullOrWhiteSpace(googleUser.Email) ||
-                !googleUser.EmailVerified)
+                string.IsNullOrWhiteSpace(googleUser.Subject) || string.IsNullOrWhiteSpace(googleUser.Email) || !googleUser.EmailVerified)
             {
-                return AuthResult.FailureResult(
-                    "Google account could not be verified.");
+                return AuthResult.FailureResult("Google account could not be verified.");
             }
 
             string googleSubject = googleUser.Subject.Trim();
@@ -286,17 +191,13 @@ namespace Fundoo.User.Application.Services
             string normalizedEmail = email.ToUpperInvariant();
 
             // First, identify the account by Google's stable subject identifier.
-            var user = await _userRepository.GetByGoogleSubjectAsync(
-                googleSubject,
-                cancellationToken);
+            var user = await _userRepository.GetByGoogleSubjectAsync(googleSubject,cancellationToken);
 
             if (user == null)
             {
                 // If the email already belongs to a Fundoo account,
                 // link Google only when it is not already linked elsewhere.
-                user = await _userRepository.GetByNormalizedEmailAsync(
-                    normalizedEmail,
-                    cancellationToken);
+                user = await _userRepository.GetByNormalizedEmailAsync(normalizedEmail,cancellationToken);
 
                 if (user != null)
                 {
@@ -339,31 +240,25 @@ namespace Fundoo.User.Application.Services
                         UpdatedAtUtc = DateTime.UtcNow
                     };
 
-                    bool added = await _userRepository.AddAsync(
-                        user,
-                        cancellationToken);
+                    bool added = await _userRepository.AddAsync(user,cancellationToken);
 
                     if (!added)
                     {
-                        return AuthResult.FailureResult(
-                            "Unable to create the Google account.");
+                        return AuthResult.FailureResult("Unable to create the Google account.");
                     }
                 }
             }
 
             if (!user.IsActive)
             {
-                return AuthResult.FailureResult(
-                    "Unable to sign in with this Google account.");
+                return AuthResult.FailureResult("Unable to sign in with this Google account.");
             }
 
             // Issue Fundoo's own JWT. Do not return Google's ID token
             // as the application's access token.
             string fundooToken = _tokenService.CreateAccessToken(user);
 
-            return AuthResult.SuccessResult(
-                "Google login successful.",
-                fundooToken);
+            return AuthResult.SuccessResult("Google login successful.",fundooToken);
         }
         public async Task<AuthResult> ForgotPasswordAsync(string email, CancellationToken cancellationToken)
         {
@@ -383,7 +278,7 @@ namespace Fundoo.User.Application.Services
             {
                 Id = Guid.NewGuid(),
                 UserId = user.Id,
-                TokenHash = tokenHash,
+                TokenHash = tokenHash,              // here we are storing random token inside table
                 ExpiresAtUtc = DateTime.UtcNow.Add(TokenLifetime)
             };
 
@@ -391,11 +286,7 @@ namespace Fundoo.User.Application.Services
 
             try
             {
-                await _messagingClient.SendPasswordResetEmailAsync(
-                    $"{user.FirstName} {user.LastName}",
-                    user.Email,
-                    rawToken,
-                    cancellationToken);
+                await _messagingClient.SendPasswordResetEmailAsync($"{user.FirstName} {user.LastName}",user.Email,rawToken,cancellationToken);
             }
 
             catch (Exception)
@@ -407,24 +298,21 @@ namespace Fundoo.User.Application.Services
         }
         public async Task<AuthResult> ResetPasswordAsync(string email,string token,string newPassword,CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(token) ||
-                string.IsNullOrWhiteSpace(newPassword))
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(newPassword))
             {
                 return AuthResult.FailureResult("Email, token, and new password are required.");
             }
 
             if (!IsValidPassword(newPassword))
             {
-                return AuthResult.FailureResult(
-                    "New password must be at least 8 characters and contain an uppercase letter, a lowercase letter, a number, and a special character.");
+                return AuthResult.FailureResult("New password must be at least 8 characters and contain an uppercase letter, a lowercase letter, a number, and a special character.");
             }
 
             string normalizedEmail = email.Trim().ToUpperInvariant();
 
             var user = await _userRepository.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken);
 
-            if (user == null || !user.IsActive)return AuthResult.FailureResult("Invalid or expired reset token.");
+            if (user == null || !user.IsActive) return AuthResult.FailureResult("Invalid or expired reset token.");
 
             var storedToken = await FindValidTokenForUserAsync(user.Id, token, cancellationToken);
 
@@ -460,6 +348,7 @@ namespace Fundoo.User.Application.Services
         }
         private static string GenerateOtpCode()
         {
+            // crytography means security techniques and mathematical algorithms to protect information
             return System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
         }
         private static bool IsValidPassword(string password)
