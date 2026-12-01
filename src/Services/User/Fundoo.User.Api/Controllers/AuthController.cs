@@ -24,7 +24,7 @@ namespace Fundoo.User.Api.Controllers
         [HttpGet("ping")]
         public IActionResult Ping()
         {
-            return Ok(new { service = "user-api-test", status = "ok" });
+            return Ok(new { service = "user-api-test", status = "200 ok" });
         }
 
         [Authorize]
