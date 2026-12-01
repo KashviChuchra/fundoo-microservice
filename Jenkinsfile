@@ -113,20 +113,28 @@ pipeline {
                     set -e
 
                     kubectl --kubeconfig="$KUBECONFIG" \
+                        rollout status statefulset/fundoo-postgres \
+                        -n ${K8S_NAMESPACE} --timeout=300s
+
+                    kubectl --kubeconfig="$KUBECONFIG" \
+                        rollout status deployment/fundoo-kafka \
+                        -n ${K8S_NAMESPACE} --timeout=300s
+
+                    kubectl --kubeconfig="$KUBECONFIG" \
                         rollout status deployment/api-gateway \
-                        -n ${K8S_NAMESPACE} --timeout=180s
+                        -n ${K8S_NAMESPACE} --timeout=300s
 
                     kubectl --kubeconfig="$KUBECONFIG" \
                         rollout status deployment/user-api \
-                        -n ${K8S_NAMESPACE} --timeout=180s
+                        -n ${K8S_NAMESPACE} --timeout=300s
 
                     kubectl --kubeconfig="$KUBECONFIG" \
                         rollout status deployment/notes-api \
-                        -n ${K8S_NAMESPACE} --timeout=180s
+                        -n ${K8S_NAMESPACE} --timeout=300s
 
                     kubectl --kubeconfig="$KUBECONFIG" \
                         rollout status deployment/messaging-api \
-                        -n ${K8S_NAMESPACE} --timeout=180s
+                        -n ${K8S_NAMESPACE} --timeout=300s
 
                     echo "All Fundoo deployments are running!"
                 '''

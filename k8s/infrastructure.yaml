@@ -100,6 +100,9 @@ spec:
     - name: kafka
       port: 29092
       targetPort: 29092
+    - name: controller
+      port: 29093
+      targetPort: 29093
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -122,6 +125,8 @@ spec:
           ports:
             - name: kafka
               containerPort: 29092
+            - name: controller
+              containerPort: 29093
           env:
             - name: KAFKA_NODE_ID
               value: "1"
