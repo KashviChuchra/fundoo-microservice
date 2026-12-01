@@ -69,6 +69,14 @@ pipeline {
             }
         }
 
+        stage('Apply Kubernetes Resources') {
+            steps {
+                sh '''
+                    set -e
+                    kubectl --kubeconfig="$KUBECONFIG" apply -k k8s/
+                '''
+            }
+        }
         stage('Deploy to Kubernetes') {
             steps {
                 sh '''
