@@ -20,7 +20,7 @@ builder.Services.AddControllers();
 // fluent 
 builder.Services.AddScoped<IValidator<RegisterRequest>,RegisterRequestValidator>(); 
 var connectionString = builder.Configuration.GetConnectionString("UserDb")
-    ?? throw new InvalidOperationException("Userconnection string is missing.");
+?? throw new InvalidOperationException("Userconnection string is missing.");
 
 // Add health checks
 builder.Services.AddHealthChecks()
@@ -73,10 +73,8 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-builder.Services
-    .Configure<GoogleOAuthOptions>(
-        builder.Configuration.GetSection(
-            GoogleOAuthOptions.SectionName));
+// configured google oauth options
+builder.Services.Configure<GoogleOAuthOptions>(builder.Configuration.GetSection(GoogleOAuthOptions.SectionName));
 
 builder.Services.AddHttpClient<IGoogleTokenValidator, GoogleTokenValidator>();
 builder.Services.AddUserInfrastructure(builder.Configuration);

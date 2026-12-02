@@ -5,6 +5,7 @@ using Fundoo.User.Application.Interface;
 using Fundoo.User.Application.Models;
 using Google.Apis.Auth;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 
 namespace Fundoo.User.Infrastructure.Authentication;
 
@@ -12,11 +13,13 @@ public class GoogleTokenValidator : IGoogleTokenValidator
 {
     private readonly HttpClient _httpClient;
     private readonly GoogleOAuthOptions _options;
+    private readonly ILogger<GoogleTokenValidator> _logger;  // contains user secrets 
 
-    public GoogleTokenValidator(HttpClient httpClient, IOptions<GoogleOAuthOptions> options)
+    public GoogleTokenValidator(HttpClient httpClient, IOptions<GoogleOAuthOptions> options, ILogger<GoogleTokenValidator> logger)
     {
         _httpClient = httpClient;
         _options = options.Value;
+        _logger = logger;
     }
 
     public async Task<GoogleUserInfo?> ExchangeCodeAndValidateAsync(string authorizationCode,string redirectUri,CancellationToken cancellationToken)
@@ -27,14 +30,14 @@ public class GoogleTokenValidator : IGoogleTokenValidator
         }
 
         // The redirect URI must be one of the URIs configured
-        bool redirectAllowed = _options.AllowedRedirectUris
-            .Any(uri => string.Equals(uri,redirectUri,StringComparison.Ordinal));
+        bool redirectAllowed = _options.AllowedRedirectUris.Any(uri => string.Equals(uri,redirectUri,StringComparison.Ordinal));
 
         if (!redirectAllowed)
         {
             return null;
         }
-
+        // create a dictionary format so that
+        // backend uses this exact payload to securely trade that code for a real access token.
         var tokenRequest = new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
@@ -47,9 +50,11 @@ public class GoogleTokenValidator : IGoogleTokenValidator
 
         using var response = await _httpClient.PostAsync("https://oauth2.googleapis.com/token",tokenRequest,cancellationToken);
 
-        // A failed exchange should not be treated as a valid login.
+        // Google returns a safe error description here; never log the submitted code or credentials.
         if (!response.IsSuccessStatusCode)
         {
+            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning("Google token exchange failed with HTTP {StatusCode}: {ErrorBody}", (int)response.StatusCode, errorBody);
             return null;
         }
 
@@ -60,7 +65,7 @@ public class GoogleTokenValidator : IGoogleTokenValidator
             return null;
         }
 
-        // Validate signature, issuer, expiry, and audience.
+        // Validate audience - that this token is meant for fundoo
         var validationSettings = new GoogleJsonWebSignature.ValidationSettings
         {
             Audience = new[] { _options.ClientId }
@@ -78,9 +83,11 @@ public class GoogleTokenValidator : IGoogleTokenValidator
             Email: payload.Email,
             FirstName: payload.GivenName ?? string.Empty,
             LastName: payload.FamilyName ?? string.Empty,
-            EmailVerified: payload.EmailVerified == true);
+            EmailVerified: payload.EmailVerified == true
+        );
     }
 
+    // Google sends "id_token" in snake_case, while C# properties use PascalCase (IdToken)
     private sealed class GoogleTokenResponse
     {
         [JsonPropertyName("id_token")]
