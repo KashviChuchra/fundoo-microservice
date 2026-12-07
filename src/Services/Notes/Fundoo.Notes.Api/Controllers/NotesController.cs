@@ -81,12 +81,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var notes = await _noteService.GetTrashedNotesAsync(
-                userId.Value,
-                cancellationToken);
+            var notes = await _noteService.GetTrashedNotesAsync(userId.Value,cancellationToken);
 
             return Ok(notes);
         }
@@ -96,13 +93,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var note = await _noteService.GetByIdAsync(
-                id,
-                userId.Value,
-                cancellationToken);
+            var note = await _noteService.GetByIdAsync(id,userId.Value,cancellationToken);
 
             if (note is null)
             {
@@ -117,22 +110,15 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
             try
             {
-                var note = await _noteService.UpdateAsync(
-                    id,
-                    userId.Value,
-                    request,
-                    cancellationToken);
-
+                var note = await _noteService.UpdateAsync(id,userId.Value,request,cancellationToken);
                 if (note is null)
                 {
                     return NotFound(new { message = "Note not found." });
                 }
-
                 return Ok(note);
             }
             catch (ArgumentException ex)
@@ -154,14 +140,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var deleted = await _noteService.DeleteAsync(
-                id,
-                userId.Value,
-                cancellationToken);
-
+            var deleted = await _noteService.DeleteAsync(id,userId.Value,cancellationToken);
             if (!deleted)
             {
                 return NotFound(new { message = "Note not found." });
@@ -212,13 +193,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var updated = await _noteService.ArchiveAsync(
-                id,
-                userId.Value,
-                cancellationToken);
+            var updated = await _noteService.ArchiveAsync(id,userId.Value,cancellationToken);
 
             if (!updated)
             {
@@ -233,13 +210,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var updated = await _noteService.UnarchiveAsync(
-                id,
-                userId.Value,
-                cancellationToken);
+            var updated = await _noteService.UnarchiveAsync(id,userId.Value,cancellationToken);
 
             if (!updated)
             {
@@ -254,13 +227,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var updated = await _noteService.TrashAsync(
-                id,
-                userId.Value,
-                cancellationToken);
+            var updated = await _noteService.TrashAsync(id,userId.Value,cancellationToken);
 
             if (!updated)
             {
@@ -275,13 +244,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var updated = await _noteService.RestoreAsync(
-                id,
-                userId.Value,
-                cancellationToken);
+            var updated = await _noteService.RestoreAsync(id,userId.Value,cancellationToken);
 
             if (!updated)
             {
@@ -296,13 +261,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var updated = await _noteService.PinAsync(
-                id,
-                userId.Value,
-                cancellationToken);
+            var updated = await _noteService.PinAsync(id,userId.Value,cancellationToken);
 
             if (!updated)
             {
@@ -317,13 +278,9 @@ namespace Fundoo.Notes.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
-            var updated = await _noteService.UnpinAsync(
-                id,
-                userId.Value,
-                cancellationToken);
+            var updated = await _noteService.UnpinAsync(id,userId.Value,cancellationToken);
 
             if (!updated)
             {

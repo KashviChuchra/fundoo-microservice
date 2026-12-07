@@ -1,11 +1,12 @@
-using System.Net.Http;
-using System.Net.Http.Json;
-using System.Text.Json.Serialization;
+using Confluent.Kafka;
 using Fundoo.User.Application.Interface;
 using Fundoo.User.Application.Models;
 using Google.Apis.Auth;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 
 namespace Fundoo.User.Infrastructure.Authentication;
 
@@ -71,6 +72,7 @@ public class GoogleTokenValidator : IGoogleTokenValidator
             Audience = new[] { _options.ClientId }
         };
 
+        // validating google id token
         var payload = await GoogleJsonWebSignature.ValidateAsync(tokenResponse.IdToken, validationSettings);
 
         if (string.IsNullOrWhiteSpace(payload.Subject) || string.IsNullOrWhiteSpace(payload.Email) || payload.EmailVerified != true)
@@ -94,3 +96,9 @@ public class GoogleTokenValidator : IGoogleTokenValidator
         public string? IdToken { get; set; }
     }
 }
+
+
+// The issue was that the authorization code Postman produced had already been exchanged by Postman—or otherwise wasn’t valid for Fundoo to exchange.
+// Google rejected it with invalid_grant.
+
+// Starting sign-in directly in the browser gave you a fresh code for Fundoo to exchange.Authorization codes are short-lived and can only be exchanged once.

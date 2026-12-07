@@ -80,14 +80,10 @@ namespace Fundoo.Notes.Api.Controllers
         public async Task<IActionResult> Rename(Guid id,[FromBody] RenameLabelRequest request,CancellationToken cancellationToken)
         {
             var userId = GetUserId();
-
-            if (userId is null)
-                return Unauthorized();
-
+            if (userId is null) return Unauthorized();
             try
             {
                 var renamed = await _labelService.RenameAsync(id,userId.Value,request,cancellationToken);
-
                 if (!renamed)
                 {
                     return NotFound(new { message = "Label not found." });

@@ -23,8 +23,7 @@ builder.Services.AddSwaggerGen(options =>
     // Include XML comments from this assembly
     var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-        options.IncludeXmlComments(xmlPath);
+    if (File.Exists(xmlPath))   options.IncludeXmlComments(xmlPath);
 });
 
 // ── Application layer (email service + SMTP settings) ──────────────────────
@@ -44,6 +43,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+
 // middleware
 app.UseRequestTimeouts();
 app.Run();

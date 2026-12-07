@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Fundoo.User.Infrastructure.Persistence
 {
     // 1000 users- concurently, 1000 db context will be created
+    // Why AddDbContext when implementing in user db context is add scoped??
+        // to make it thread safe - if multiple users are accessing same db context
+        // db context use connection
     public class UserDbContext : DbContext
     {
         public UserDbContext(DbContextOptions<UserDbContext> options): base(options)

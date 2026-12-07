@@ -12,7 +12,6 @@ public sealed class EmailController : ControllerBase
 {
     private readonly IEmailService _emailService;
     private readonly ILogger<EmailController> _logger;
-
     public EmailController(IEmailService emailService, ILogger<EmailController> logger)
     {
         _emailService = emailService;

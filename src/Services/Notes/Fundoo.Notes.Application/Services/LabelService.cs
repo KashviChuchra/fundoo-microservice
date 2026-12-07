@@ -45,11 +45,7 @@ namespace Fundoo.Notes.Application.Services
                 throw new ArgumentException("Label name is required.");
             }
 
-            return await _labelRepository.RenameAsync(
-                id,
-                userId,
-                request.Name.Trim(),
-                cancellationToken);
+            return await _labelRepository.RenameAsync(id,userId,request.Name.Trim(),cancellationToken);
         }
         public Task<bool> DeleteAsync(Guid id,Guid userId,CancellationToken cancellationToken)
         {
@@ -57,22 +53,16 @@ namespace Fundoo.Notes.Application.Services
         }
         public Task<bool> AddToNoteAsync(Guid noteId,Guid labelId,Guid userId,CancellationToken cancellationToken)
         {
-            return _labelRepository.AddToNoteAsync(
-                noteId,
-                labelId,
-                userId,
-                cancellationToken);
+            return _labelRepository.AddToNoteAsync(noteId,labelId,userId,cancellationToken);
         }
         public Task<bool> RemoveFromNoteAsync(Guid noteId,Guid labelId,Guid userId,CancellationToken cancellationToken)
         {
-            return _labelRepository.RemoveFromNoteAsync(
-                noteId,
-                labelId,
-                userId,
-                cancellationToken);
+            return _labelRepository.RemoveFromNoteAsync(noteId,labelId,userId,cancellationToken);
         }
 
-        // --------------------------Helper Methods
+
+
+        // --------------------------Helper Methods----------------------
         private static LabelResponse MapToResponse(Label label)
         {
             return new LabelResponse

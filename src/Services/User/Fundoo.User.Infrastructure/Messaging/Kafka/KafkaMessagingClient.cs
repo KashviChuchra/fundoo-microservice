@@ -1,28 +1,30 @@
-using System.Text.Json;
-using Confluent.Kafka; // provides kafka producer+ messaging types
+using System.Text.Json;             // serialize event into json
+using Confluent.Kafka;              // provides kafka producer + messaging types
 using Fundoo.Messaging.Domain.Events;
 using Fundoo.User.Application.Interface;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Options; 
 
 namespace Fundoo.User.Infrastructure.Messaging.Kafka;
 
 public sealed class KafkaMessagingClient : IKafkaMessagingClient, IDisposable
 {
     private readonly IProducer<string, string> _producer;     // send messages to broker - key,value
-    private readonly KafkaMessagingOptions _options;         // message broker, topic, client settings
+    private readonly KafkaMessagingOptions _options;         //  message broker address, topic, client settings
     private readonly ILogger<KafkaMessagingClient> _logger;
 
     public KafkaMessagingClient(IOptions<KafkaMessagingOptions> options, ILogger<KafkaMessagingClient> logger)
     {
         _options = options.Value;
         _logger = logger;
+
+        // builds a producer
         _producer = new ProducerBuilder<string, string>(new ProducerConfig
         {
-            BootstrapServers = _options.BootstrapServers,    // tells where to find kafka
-            ClientId = _options.ClientId,                    // helps prevent duplicate Kafka writes caused by producer retries.
-            Acks = Acks.All,                                // asks Kafka to confirm the write was acknowledged by its in-sync replicas.
-            EnableIdempotence = true
+            BootstrapServers = _options.BootstrapServers,       // tells producer where to connect kafka
+            ClientId = _options.ClientId,                       // identifies this producer in Kafka logs and monitoring. It doesn’t prevent duplicate messages.
+            Acks = Acks.All,                                    // asks Kafka to confirm the write was acknowledged by its in-sync replicas.
+            EnableIdempotence = true                            // helps prevent duplicate writes caused by certain producer retries.
         }).Build();      // create producer instance
     }
 
@@ -50,11 +52,13 @@ public sealed class KafkaMessagingClient : IKafkaMessagingClient, IDisposable
     }
     private async Task PublishAsync(EmailNotificationRequested message, CancellationToken cancellationToken)
     {
-        string payload = JsonSerializer.Serialize(message);
+        string payload = JsonSerializer.Serialize(message);  // converts the event into JSON so it can be sent as a Kafka message
+        
         DeliveryResult<string, string> result = await _producer.ProduceAsync(
             _options.EmailTopic,
             new Message<string, string> { Key = message.To, Value = payload },
-            cancellationToken);
+            cancellationToken
+        );
 
         if (result.Status is not PersistenceStatus.Persisted and not PersistenceStatus.PossiblyPersisted)
         {
@@ -66,3 +70,10 @@ public sealed class KafkaMessagingClient : IKafkaMessagingClient, IDisposable
 
     public void Dispose() => _producer.Dispose();
 }
+
+
+// Kafka packages an email request as message
+// Publish message to Kafka
+// Another service consume that message and send the email
+
+// Disposing it releases the Kafka producer’s resources.

@@ -39,8 +39,7 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
             command.Parameters.AddWithValue("userId", note.UserId);
             command.Parameters.AddWithValue("title", note.Title);
 
-            command.Parameters.Add("content", NpgsqlDbType.Text).Value =
-                (object?)note.Content ?? DBNull.Value;
+            command.Parameters.Add("content", NpgsqlDbType.Text).Value =(object?)note.Content ?? DBNull.Value;
 
             command.Parameters.AddWithValue("color", note.Color);
             command.Parameters.AddWithValue("isPinned", note.IsPinned);
@@ -53,7 +52,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return note;
         }
-
         public async Task<IReadOnlyList<Note>> GetActiveNotesAsync(Guid userId, CancellationToken cancellationToken)
         {
             const string query = """
@@ -67,7 +65,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return await GetNotesAsync(query, userId, cancellationToken);
         }
-
         public async Task<IReadOnlyList<Note>> GetArchivedNotesAsync(Guid userId, CancellationToken cancellationToken)
         {
             const string query = """
@@ -81,7 +78,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return await GetNotesAsync(query, userId, cancellationToken);
         }
-
         public async Task<IReadOnlyList<Note>> GetTrashedNotesAsync(Guid userId,CancellationToken cancellationToken)
         {
             const string query = """
@@ -94,7 +90,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return await GetNotesAsync(query, userId, cancellationToken);
         }
-
         public async Task<Note?> GetByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken)
         {
             await using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
@@ -126,7 +121,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return note;
         }
-
         public async Task<DateTime?> UpdateAsync(Note note, Guid actorId, DateTime expectedUpdatedAtUtc, CancellationToken cancellationToken)
         {
             
@@ -162,7 +156,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
             var result = await command.ExecuteScalarAsync(cancellationToken);
             return result is DateTime updatedAtUtc ? updatedAtUtc : null;
         }
-
         public async Task<bool> DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken)
         {
             await using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
@@ -182,7 +175,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return rowsAffected > 0;
         }
-
         public async Task<bool> SetArchivedAsync(Guid id, Guid userId, bool isArchived, CancellationToken cancellationToken)
         {
             const string query = """
@@ -196,7 +188,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return await ExecuteStateUpdateAsync(query, id, userId, "isArchived", isArchived, cancellationToken);
         }
-
         public async Task<bool> SetTrashedAsync(Guid id, Guid userId, bool isTrashed, CancellationToken cancellationToken)
         {
             const string query = """
@@ -213,7 +204,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return await ExecuteStateUpdateAsync(query,id,userId,"isTrashed",isTrashed,cancellationToken);
         }
-
         public async Task<bool> SetPinnedAsync(Guid id,Guid userId,bool isPinned,CancellationToken cancellationToken)
         {
             const string query = """
@@ -227,7 +217,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
 
             return await ExecuteStateUpdateAsync(query,id,userId,"isPinned",isPinned,cancellationToken);
         }
-
         public async Task<bool> AddCollaboratorAsync(Guid noteId, Guid ownerId, Guid collaboratorId, CancellationToken cancellationToken)
         {
             await using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
@@ -243,7 +232,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
             command.Parameters.AddWithValue("collaboratorId", collaboratorId);
             return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
         }
-
         public async Task<bool> RemoveCollaboratorAsync(Guid noteId, Guid ownerId, Guid collaboratorId, CancellationToken cancellationToken)
         {
             await using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
@@ -259,7 +247,6 @@ namespace Fundoo.Notes.Infrastructure.Persistence.Repositories
             command.Parameters.AddWithValue("collaboratorId", collaboratorId);
             return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
         }
-
         public async Task<IReadOnlyList<Guid>?> GetCollaboratorsAsync(Guid noteId, Guid ownerId, CancellationToken cancellationToken)
         {
             await using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);

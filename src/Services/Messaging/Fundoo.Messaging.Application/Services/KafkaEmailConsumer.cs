@@ -11,16 +11,14 @@ using Microsoft.Extensions.Options;
 
 namespace Fundoo.Messaging.Application.Services;
 
-public sealed class KafkaEmailConsumer : BackgroundService
+public sealed class KafkaEmailConsumer : BackgroundService  // 
 {
     private readonly KafkaMessagingOptions _options;
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IServiceScopeFactory _scopeFactory;  
+    // DI tool for creating a service scope : a short-lived container for resolving services that are registered as scoped.
     private readonly ILogger<KafkaEmailConsumer> _logger;
 
-    public KafkaEmailConsumer(
-        IOptions<KafkaMessagingOptions> options,
-        IServiceScopeFactory scopeFactory,
-        ILogger<KafkaEmailConsumer> logger)
+    public KafkaEmailConsumer(IOptions<KafkaMessagingOptions> options, IServiceScopeFactory scopeFactory, ILogger<KafkaEmailConsumer> logger)
     {
         _options = options.Value;
         _scopeFactory = scopeFactory;
@@ -118,3 +116,35 @@ public sealed class KafkaEmailConsumer : BackgroundService
         }
     }
 }
+
+
+
+// Consumer listens for email events on a Kafka topic
+// converts each event into an email request,
+// asks IEmailService to send it,
+// and commits the Kafka message after successful processing.
+
+// Wait for a Kafka message → turn it into an email request → send it → tell Kafka it’s done.
+// Consumer handles one message at a time
+// For each message:
+
+
+// Flow
+
+
+// connect to Kafka
+// subscribe to the email topic
+
+// repeat until the app is stopping:
+//    wait for the next message
+//    read the message's JSON
+//    turn JSON into an email event
+
+//    if the event is invalid:
+//        mark it done so it won't block later messages
+//        continue
+
+//    send the email
+
+//    if sending succeeded:
+//        mark the message done

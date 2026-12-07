@@ -9,14 +9,12 @@ namespace Fundoo.Notes.Infrastructure.Persistence
 
         public NotesDbConnectionFactory(IConfiguration configuration)
         {
-            _connectionString = configuration.GetConnectionString("NotesConnection")
-                ?? throw new InvalidOperationException("NotesConnection connection string is not configured.");
+            _connectionString = configuration.GetConnectionString("NotesConnection") ?? throw new InvalidOperationException("NotesConnection connection string is not configured.");
         }
 
         public async Task<NpgsqlConnection> CreateConnectionAsync(CancellationToken cancellationToken = default)
         {
             var connection = new NpgsqlConnection(_connectionString);
-
             try
             {
                 await connection.OpenAsync(cancellationToken);

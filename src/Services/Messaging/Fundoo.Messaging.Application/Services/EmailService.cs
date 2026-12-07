@@ -43,36 +43,20 @@ public sealed class EmailService : IEmailService
         {
             using var client = new SmtpClient();
 
-            var secureSocket = _settings.EnableSsl
-                ? SecureSocketOptions.StartTls
-                : SecureSocketOptions.None;
+            var secureSocket = _settings.EnableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
 
-            await client.ConnectAsync(
-                _settings.SmtpHost,
-                _settings.SmtpPort,
-                secureSocket,
-                cancellationToken);
-
-            await client.AuthenticateAsync(
-                _settings.SmtpUser,
-                _settings.SmtpPassword,
-                cancellationToken);
-
+            await client.ConnectAsync(_settings.SmtpHost, _settings.SmtpPort, secureSocket, cancellationToken);
+            await client.AuthenticateAsync(_settings.SmtpUser,_settings.SmtpPassword,cancellationToken);
             await client.SendAsync(mimeMessage, cancellationToken);
             await client.DisconnectAsync(quit: true, cancellationToken);
 
-            _logger.LogInformation(
-                "Email sent successfully to {Recipient} with subject '{Subject}'.",
-                request.To, request.Subject);
+            _logger.LogInformation("Email sent successfully to {Recipient} with subject '{Subject}'.", request.To, request.Subject);
 
             return true;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Failed to send email to {Recipient} with subject '{Subject}'.",
-                request.To, request.Subject);
+            _logger.LogError(ex, "Failed to send email to {Recipient} with subject '{Subject}'.", request.To, request.Subject);
 
             return false;
         }
@@ -82,12 +66,14 @@ public sealed class EmailService : IEmailService
     // Helpers
     // ─────────────────────────────────────────────────────────────────────────
 
+
+    // takes email data and convert into a message object that MailKit can send
+
     private MimeMessage BuildMimeMessage(EmailMessage message)
     {
         var mime = new MimeMessage();
 
         mime.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
-
         mime.To.Add(new MailboxAddress(message.RecipientName, message.To));
         mime.Subject = message.Subject;
 
@@ -100,7 +86,6 @@ public sealed class EmailService : IEmailService
         {
             bodyBuilder.HtmlBody = message.HtmlBody;
         }
-
         mime.Body = bodyBuilder.ToMessageBody();
         return mime;
     }

@@ -37,20 +37,13 @@ namespace Fundoo.Notes.Api.Controllers
         public async Task<IActionResult> Create([FromBody] CreateNoteRequest request,CancellationToken cancellationToken)
         {
             var userId = GetUserId();
-
-            if (userId is null)
-                return Unauthorized();
+            if (userId is null) return Unauthorized();
 
             try
             {
-                var note = await _noteService.CreateAsync(
-                    userId.Value,
-                    request,
-                    cancellationToken);
+                var note = await _noteService.CreateAsync(userId.Value,request,cancellationToken);
 
-                return CreatedAtAction(
-                    nameof(Create),
-                    new { version = "2.0" },
+                return CreatedAtAction(nameof(Create),new { version = "2.0" },
                     new
                     {
                         ApiVersion = "V2",
